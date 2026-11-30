@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>复盘 Agent 解剖室 · 工作现场 | market_cognition</title>
+<style>
+:root{
+  --bg:#f5f5ee;--bg-grid:#ddddcf;--panel:#ffffff;--panel-2:#fafaf5;--ink:#1b2024;--ink-2:#4c555e;--ink-3:#757e87;
+  --rule:#dcdcd0;--brand:#2e5c46;--brand-soft:#eaf2ed;--brand-line:#9ec2af;
+  --sys:#334155;--sys-bg:#f1f5f9;--user:#1d4ed8;--user-bg:#eff6ff;--asst:#c2542d;--asst-bg:#fff5f0;
+  --fold:#9a6700;--fold-bg:#fefce8;--danger:#be123c;--danger-bg:#fff1f2;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:"SF Mono","JetBrains Mono",Menlo,Consolas,"Courier New",monospace;
+  --radius:10px;--shadow:0 1px 2px rgba(20,24,20,.05),0 6px 20px rgba(20,24,20,.04);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);font-size:14.5px;line-height:1.6;
+  background-color:var(--bg);
+  background-image:radial-gradient(var(--bg-grid) 1px,transparent 1px);
+  background-size:20px 20px;
+}
+a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.micro{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.hidden{display:none!important}
+
+/* Sticky global header */
+.topbar{
+  position:sticky;top:0;z-index:40;background:rgba(245,245,238,.92);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--rule);
+}
+.topbar-in{
+  max-width:1360px;margin:0 auto;padding:10px 20px;display:flex;flex-wrap:wrap;gap:12px;
+  align-items:center;justify-content:space-between;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.brand-mark{
+  display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;
+  background:var(--brand);color:#fff;font-family:var(--mono);font-size:13px;letter-spacing:-.04em;
+}
+.nav-links{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
+.selectors{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sel-box{
+  display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--rule);
+  border-radius:8px;padding:4px 9px;font-size:13px;
+}
+.sel-box label{color:var(--ink-3);font-size:12px;white-space:nowrap}
+.sel-box select{border:0;background:transparent;font-weight:600;color:var(--ink);max-width:260px;cursor:pointer}
+.pill-link{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  border:1px solid var(--rule);background:var(--panel);color:var(--ink-2);font-size:12.5px;font-weight:500;
+}
+.pill-link:hover{border-color:var(--brand);color:var(--brand);text-decoration:none}
+
+.page{max-width:1360px;margin:0 auto;padding:22px 20px 64px;display:grid;gap:20px}
+
+/* Hero Field Notes */
+.hero{
+  background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:22px 24px;
+  box-shadow:var(--shadow);display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;
+}
+.hero h1{margin:6px 0 8px;font-size:26px;line-height:1.25;letter-spacing:-.02em}
+.hero p{margin:0;color:var(--ink-2);max-width:78ch}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tag{
+  display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;
+  font-size:12px;border:1px solid var(--rule);background:var(--panel-2);color:var(--ink-2);
+}
+.tag.brand{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand);font-weight:600}
+.tag.asst{background:var(--asst-bg);border-color:#f2c7b6;color:var(--asst);font-weight:600}
+.tag.fold{background:var(--fold-bg);border-color:#ebd692;color:var(--fold);font-weight:600}
+.tag.danger{background:var(--danger-bg);border-color:#f5b7c4;color:var(--danger);font-weight:600}
+.ring-badge{width:116px;height:116px;flex:none}
+.ring-spin{transform-origin:58px 58px;animation:spin 28s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Active group context strip */
+.case-strip{
+  background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px 18px;
+  display:grid;gap:10px;box-shadow:var(--shadow);
+}
+.case-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.case-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.case-title h2{margin:0;font-size:17px}
+.case-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{background:var(--panel-2);border:1px solid var(--rule);border-radius:6px;padding:2px 8px;font-size:12.5px}
+.chip .pct{color:var(--danger);font-family:var(--mono);font-weight:600}
+.case-kpis{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink-2)}
+.case-kpis b{color:var(--ink);font-family:var(--mono)}
+
+/* Group quick pills */
+.group-pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.gpill{
+  flex:none;border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:5px 10px;
+  font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+}
+.gpill:hover{border-color:var(--brand)}
+.gpill.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.gpill .dot-mini{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.65}
+
+/* Main Player Shell */
+.player{
+  background:var(--panel);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);
+  display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;
+}
+.player.fullscreen{
+  position:fixed;inset:10px;z-index:100;border-radius:12px;box-shadow:0 24px 70px rgba(15,23,42,.28);
+}
+.player-bar{
+  background:var(--panel-2);border-bottom:1px solid var(--rule);padding:10px 16px;
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+}
+.status-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px rgba(46,92,70,.16)}
+.view-tabs{display:inline-flex;background:#ecece2;padding:3px;border-radius:9px;gap:2px}
+.vtab{
+  border:0;background:transparent;padding:5px 13px;border-radius:7px;font-size:13px;font-weight:600;
+  color:var(--ink-2);cursor:pointer;
+}
+.vtab.active{background:var(--panel);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.btn{
+  border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:8px;
+  padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{filter:brightness(1.06);color:#fff}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+
+/* Three-column Runtime Workspace */
+.stage-grid{
+  display:grid;grid-template-columns:310px minmax(360px,1.25fr) minmax(320px,1fr);
+  min-height:580px;max-height:700px;
+}
+.player.fullscreen .stage-grid{max-height:none;height:100%;overflow:hidden}
+.col{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--rule)}
+.col:last-child{border-right:0}
+.col-head{
+  padding:10px 14px;border-bottom:1px solid var(--rule);background:var(--panel-2);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;
+}
+.col-body{padding:12px 14px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+
+/* Left Col: Runtime components & SVG Loop */
+.mount-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mount-card{
+  text-align:left;background:var(--panel-2);border:1px solid var(--rule);border-radius:9px;
+  padding:8px 10px;cursor:pointer;display:grid;gap:2px;transition:border-color .15s,background .15s;
+}
+.mount-card:hover{border-color:var(--brand);background:var(--brand-soft)}
+.mount-card .mk{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.05em}
+.mount-card .mv{font-size:12.5px;font-weight:700;color:var(--ink)}
+.mount-card .ms{font-size:11.5px;color:var(--ink-2)}
+.mount-card.lit{border-color:var(--brand);background:var(--brand-soft)}
+.loop-box{background:var(--panel-2);border:1px solid var(--rule);border-radius:10px;padding:8px}
+.loop-box svg{width:100%;height:auto;display:block}
+.node-rect{fill:var(--panel);stroke:var(--rule);stroke-width:1.4;transition:all .2s}
+.node-rect.active{fill:var(--brand-soft);stroke:var(--brand);stroke-width:2.2}
+.node-rect.active-asst{fill:var(--asst-bg);stroke:var(--asst);stroke-width:2.2}
+.node-rect.active-fold{fill:var(--fold-bg);stroke:var(--fold);stroke-width:2.2}
+.edge-path{fill:none;stroke:#cbcbb8;stroke-width:1.6}
+.edge-path.active{stroke:var(--brand);stroke-width:2.4;stroke-dasharray:6 4;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.turn-jumps{display:flex;flex-wrap:wrap;gap:4px}
+.tjump{
+  border:1px solid var(--rule);background:var(--panel);border-radius:6px;padding:3px 7px;
+  font-family:var(--mono);font-size:11px;cursor:pointer;color:var(--ink-2);
+}
+.tjump.cur{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+
+/* Middle Col: Message Stream */
+.msg-indices{display:flex;flex-wrap:wrap;gap:4px}
+.midx{
+  font-family:var(--mono);font-size:11px;padding:2px 6px;border-radius:5px;
+  border:1px solid var(--rule);background:var(--panel-2);color:var(--ink-2);cursor:pointer;
+}
+.midx.folded{background:var(--fold-bg);border-color:#e5ce7a;color:var(--fold);border-style:dashed}
+.midx.new{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:700}
+.msg-card{
+  border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--panel);
+  display:grid;gap:6px;transition:box-shadow .2s,border-color .2s;
+}
+.msg-card.role-system{background:var(--sys-bg);border-left:3.5px solid var(--sys)}
+.msg-card.role-task{background:var(--user-bg);border-left:3.5px solid var(--user)}
+.msg-card.role-action{background:var(--asst-bg);border-left:3.5px solid var(--asst)}
+.msg-card.role-obs{background:#fff;border-left:3.5px solid var(--brand)}
+.msg-card.role-force_finish{background:var(--danger-bg);border-left:3.5px solid var(--danger)}
+.msg-card.is-folded{background:var(--fold-bg);border:1px dashed #d6b656;border-left:3.5px solid var(--fold)}
+.msg-card.is-new{box-shadow:0 0 0 2px rgba(46,92,70,.24)}
+.msg-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.msg-role{font-family:var(--mono);font-size:11px;font-weight:700;text-transform:uppercase}
+.msg-pre{
+  margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12px;
+  line-height:1.5;color:var(--ink);max-height:220px;overflow-y:auto;
+}
+.ref-chips{display:flex;flex-wrap:wrap;gap:4px}
+.ref-btn{
+  border:1px solid var(--rule);background:var(--panel-2);border-radius:5px;padding:1px 6px;
+  font-family:var(--mono);font-size:11px;cursor:pointer;color:var(--ink-2);display:inline-flex;align-items:center;gap:4px;
+}
+.ref-btn:hover{border-color:var(--brand);color:var(--brand)}
+.ref-btn.is-first{background:var(--fold-bg);border-color:#d9a426;color:#7a4e00;font-weight:700}
+.ref-btn.is-tl{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand)}
+.ref-btn.is-new{outline:1.5px solid var(--brand)}
+
+/* Right Col: Model Assembly & Post-checks */
+.asm-box{border:1px solid var(--rule);border-radius:10px;padding:11px 12px;background:var(--panel-2);display:grid;gap:7px}
+.asm-row{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12.5px}
+.code-block{
+  margin:0;padding:10px 12px;border-radius:8px;background:#1e293b;color:#e2e8f0;
+  font-family:var(--mono);font-size:12px;line-height:1.52;overflow:auto;max-height:260px;white-space:pre-wrap;
+}
+.check-card{
+  border:1px solid var(--rule);border-radius:9px;padding:9px 11px;background:var(--panel);display:grid;gap:5px;
+}
+.check-card.ok{border-left:3.5px solid var(--brand)}
+.check-card.bad{border-left:3.5px solid var(--danger);background:var(--danger-bg)}
+.diff-box{
+  border:1px solid #d6b656;background:var(--fold-bg);border-radius:9px;padding:9px 11px;display:grid;gap:6px;font-size:12.5px;
+}
+
+/* Architecture Topology SVG View */
+.arch-wrap{padding:18px 20px;min-height:580px;display:grid;gap:14px;align-content:start}
+.arch-svg-box{background:var(--panel-2);border:1px solid var(--rule);border-radius:12px;padding:14px;overflow-x:auto}
+.arch-svg-box svg{width:100%;min-width:760px;height:auto;display:block}
+.arch-caption{
+  background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:10px;padding:12px 15px;
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;
+}
+
+/* Bottom Controls Bar */
+.controls{
+  background:var(--panel-2);border-top:1px solid var(--rule);padding:10px 16px;
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+}
+.ctrl-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.scrubber{flex:1;min-width:180px;display:flex;align-items:center;gap:10px}
+.scrubber input[type=range]{flex:1;accent-color:var(--brand);cursor:pointer}
+
+/* Step Explainer & Data Tabs below Player */
+.step-strip{display:flex;gap:5px;overflow-x:auto;padding:4px 2px}
+.sp{
+  flex:none;border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:5px 9px;
+  cursor:pointer;display:grid;gap:1px;text-align:left;min-width:62px;
+}
+.sp:hover{border-color:var(--brand)}
+.sp.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.sp .sno{font-family:var(--mono);font-size:11px;opacity:.78}
+.sp .slb{font-size:11.5px;font-weight:700;white-space:nowrap}
+
+.bottom-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:18px;box-shadow:var(--shadow);display:grid;gap:12px;min-width:0}
+.tabbar{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:10px}
+.tbtn{
+  border:1px solid var(--rule);background:var(--panel-2);border-radius:7px;padding:4px 10px;
+  font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink-2);
+}
+.tbtn.active{background:var(--ink);border-color:var(--ink);color:#fff}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tbl th,table.tbl td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+table.tbl th{color:var(--ink-3);font-weight:600;font-size:11.5px}
+
+/* Code implementation cards */
+.impl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.impl-card{background:var(--panel);border:1px solid var(--rule);border-radius:11px;padding:14px;display:grid;gap:5px}
+.impl-card h3{margin:0;font-size:14.5px}
+
+/* Inspector Modal */
+.modal-back{
+  position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);
+  display:grid;place-items:center;padding:18px;
+}
+.modal{
+  background:var(--panel);border:1px solid var(--rule);border-radius:14px;max-width:840px;width:100%;
+  max-height:86vh;display:grid;grid-template-rows:auto 1fr;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.25);
+}
+.modal-head{padding:12px 18px;background:var(--panel-2);border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.modal-body{padding:16px 18px;overflow-y:auto;display:grid;gap:12px}
+
+@media (max-width:1120px){
+  .stage-grid{grid-template-columns:1fr;max-height:none}
+  .col{border-right:0;border-bottom:1px solid var(--rule);max-height:460px}
+  .bottom-grid{grid-template-columns:1fr}
+  .hero{grid-template-columns:1fr}
+  .ring-badge{display:none}
+}
+</style>
+<script>window.__LAB_MANIFEST__=[{"day":"2026-11-25","slug":"20261125","script":"agent-traces-20261125.js","mode":"full","groups":11,"moved":0,"cache_hits":0,"total_calls":56,"tokens":487993},{"day":"2026-11-24","slug":"20261124","script":"agent-traces-20261124.js","mode":"full","groups":22,"moved":1,"cache_hits":0,"total_calls":118,"tokens":907381},{"day":"2026-11-23","slug":"20261123","script":"agent-traces-20261123.js","mode":"full","groups":49,"moved":5,"cache_hits":0,"total_calls":277,"tokens":2171239},{"day":"2026-11-20","slug":"20261120","script":"agent-traces-20261120.js","mode":"full","groups":7,"moved":0,"cache_hits":0,"total_calls":46,"tokens":809331},{"day":"2026-11-19","slug":"20261119","script":"agent-traces-20261119.js","mode":"full","groups":9,"moved":0,"cache_hits":0,"total_calls":69,"tokens":387749},{"day":"2026-11-18","slug":"20261118","script":"agent-traces-20261118.js","mode":"full","groups":18,"moved":1,"cache_hits":0,"total_calls":141,"tokens":870785},{"day":"2026-11-17","slug":"20261117","script":"agent-traces-20261117.js","mode":"full","groups":14,"moved":1,"cache_hits":92,"total_calls":109,"tokens":578009},{"day":"2026-11-16","slug":"20261116","script":"agent-traces-20261116.js","mode":"full","groups":8,"moved":1,"cache_hits":49,"total_calls":61,"tokens":334230},{"day":"2026-11-13","slug":"20261113","script":"agent-traces-20261113.js","mode":"full","groups":16,"moved":1,"cache_hits":0,"total_calls":128,"tokens":1139630},{"day":"2026-11-12","slug":"20261112","script":"agent-traces-20261112.js","mode":"summary","groups":10,"moved":0,"cache_hits":0,"total_calls":80,"tokens":1382223},{"day":"2026-11-11","slug":"20261111","script":"agent-traces-20261111.js","mode":"summary","groups":45,"moved":7,"cache_hits":0,"total_calls":359,"tokens":2946634},{"day":"2026-11-10","slug":"20261110","script":"agent-traces-20261110.js","mode":"summary","groups":37,"moved":5,"cache_hits":0,"total_calls":296,"tokens":2886977},{"day":"2026-11-09","slug":"20261109","script":"agent-traces-20261109.js","mode":"summary","groups":23,"moved":2,"cache_hits":0,"total_calls":183,"tokens":1699199},{"day":"2026-11-06","slug":"20261106","script":"agent-traces-20261106.js","mode":"summary","groups":13,"moved":2,"cache_hits":0,"total_calls":104,"tokens":1020858},{"day":"2026-11-05","slug":"20261105","script":"agent-traces-20261105.js","mode":"summary","groups":34,"moved":5,"cache_hits":0,"total_calls":272,"tokens":2642458},{"day":"2026-11-04","slug":"20261104","script":"agent-traces-20261104.js","mode":"summary","groups":49,"moved":3,"cache_hits":0,"total_calls":388,"tokens":3780138},{"day":"2026-11-03","slug":"20261103","script":"agent-traces-20261103.js","mode":"summary","groups":13,"moved":0,"cache_hits":0,"total_calls":104,"tokens":997566},{"day":"2026-11-02","slug":"20261102","script":"agent-traces-20261102.js","mode":"summary","groups":59,"moved":7,"cache_hits":0,"total_calls":472,"tokens":4588936},{"day":"2026-10-30","slug":"20261030","script":"agent-traces-20261030.js","mode":"summary","groups":30,"moved":1,"cache_hits":0,"total_calls":235,"tokens":2075286},{"day":"2026-10-29","slug":"20261029","script":"agent-traces-20261029.js","mode":"summary","groups":24,"moved":0,"cache_hits":0,"total_calls":185,"tokens":1437203},{"day":"2026-10-28","slug":"20261028","script":"agent-traces-20261028.js","mode":"summary","groups":40,"moved":2,"cache_hits":0,"total_calls":315,"tokens":2746595},{"day":"2026-10-27","slug":"20261027","script":"agent-traces-20261027.js","mode":"summary","groups":22,"moved":0,"cache_hits":0,"total_calls":172,"tokens":1622654},{"day":"2026-10-26","slug":"20261026","script":"agent-traces-20261026.js","mode":"summary","groups":30,"moved":2,"cache_hits":0,"total_calls":237,"tokens":1894255},{"day":"2026-10-23","slug":"20261023","script":"agent-traces-20261023.js","mode":"summary","groups":46,"moved":1,"cache_hits":0,"total_calls":365,"tokens":3005303},{"day":"2026-10-22","slug":"20261022","script":"agent-traces-20261022.js","mode":"summary","groups":14,"moved":0,"cache_hits":0,"total_calls":111,"tokens":877730},{"day":"2026-10-21","slug":"20261021","script":"agent-traces-20261021.js","mode":"summary","groups":26,"moved":2,"cache_hits":0,"total_calls":206,"tokens":1720421},{"day":"2026-10-20","slug":"20261020","script":"agent-traces-20261020.js","mode":"summary","groups":31,"moved":1,"cache_hits":0,"total_calls":239,"tokens":2028165},{"day":"2026-10-19","slug":"20261019","script":"agent-traces-20261019.js","mode":"summary","groups":29,"moved":1,"cache_hits":0,"total_calls":226,"tokens":1980265},{"day":"2026-10-16","slug":"20261016","script":"agent-traces-20261016.js","mode":"summary","groups":12,"moved":1,"cache_hits":0,"total_calls":96,"tokens":786738},{"day":"2026-10-15","slug":"20261015","script":"agent-traces-20261015.js","mode":"summary","groups":21,"moved":1,"cache_hits":0,"total_calls":166,"tokens":1348273},{"day":"2026-10-14","slug":"20261014","script":"agent-traces-20261014.js","mode":"summary","groups":18,"moved":1,"cache_hits":0,"total_calls":98,"tokens":1520208},{"day":"2026-10-13","slug":"20261013","script":"agent-traces-20261013.js","mode":"summary","groups":27,"moved":1,"cache_hits":0,"total_calls":108,"tokens":1530859},{"day":"2026-10-12","slug":"20261012","script":"agent-traces-20261012.js","mode":"summary","groups":26,"moved":2,"cache_hits":0,"total_calls":141,"tokens":2141824},{"day":"2026-10-09","slug":"20261009","script":"agent-traces-20261009.js","mode":"summary","groups":15,"moved":1,"cache_hits":0,"total_calls":67,"tokens":387923},{"day":"2026-09-30","slug":"20260930","script":"agent-traces-20260930.js","mode":"full","groups":9,"moved":0,"cache_hits":0,"total_calls":40,"tokens":256564},{"day":"2026-09-29","slug":"20260929","script":"agent-traces-20260929.js","mode":"full","groups":11,"moved":1,"cache_hits":0,"total_calls":50,"tokens":309869},{"day":"2026-09-28","slug":"20260928","script":"agent-traces-20260928.js","mode":"full","groups":12,"moved":2,"cache_hits":0,"total_calls":59,"tokens":368289},{"day":"2026-09-24","slug":"20260924","script":"agent-traces-20260924.js","mode":"full","groups":12,"moved":0,"cache_hits":0,"total_calls":52,"tokens":363223},{"day":"2026-09-23","slug":"20260923","script":"agent-traces-20260923.js","mode":"full","groups":10,"moved":1,"cache_hits":0,"total_calls":51,"tokens":341320},{"day":"2026-09-22","slug":"20260922","script":"agent-traces-20260922.js","mode":"full","groups":15,"moved":0,"cache_hits":0,"total_calls":65,"tokens":431752},{"day":"2026-09-21","slug":"20260921","script":"agent-traces-20260921.js","mode":"full","groups":16,"moved":1,"cache_hits":0,"total_calls":68,"tokens":447814},{"day":"2026-09-18","slug":"20260918","script":"agent-traces-20260918.js","mode":"full","groups":11,"moved":1,"cache_hits":0,"total_calls":47,"tokens":292262},{"day":"2026-09-17","slug":"20260917","script":"agent-traces-20260917.js","mode":"full","groups":10,"moved":1,"cache_hits":0,"total_calls":48,"tokens":360904},{"day":"2026-09-16","slug":"20260916","script":"agent-traces-20260916.js","mode":"full","groups":16,"moved":0,"cache_hits":0,"total_calls":85,"tokens":550525},{"day":"2026-09-15","slug":"20260915","script":"agent-traces-20260915.js","mode":"full","groups":7,"moved":1,"cache_hits":0,"total_calls":31,"tokens":222298},{"day":"2026-09-14","slug":"20260914","script":"agent-traces-20260914.js","mode":"full","groups":24,"moved":1,"cache_hits":0,"total_calls":122,"tokens":829539},{"day":"2026-09-11","slug":"20260911","script":"agent-traces-20260911.js","mode":"full","groups":10,"moved":0,"cache_hits":0,"total_calls":40,"tokens":258568},{"day":"2026-09-10","slug":"20260910","script":"agent-traces-20260910.js","mode":"full","groups":3,"moved":0,"cache_hits":0,"total_calls":15,"tokens":77001},{"day":"2026-09-09","slug":"20260909","script":"agent-traces-20260909.js","mode":"full","groups":8,"moved":0,"cache_hits":0,"total_calls":39,"tokens":281071},{"day":"2026-09-08","slug":"20260908","script":"agent-traces-20260908.js","mode":"full","groups":16,"moved":0,"cache_hits":0,"total_calls":81,"tokens":512139},{"day":"2026-09-07","slug":"20260907","script":"agent-traces-20260907.js","mode":"full","groups":34,"moved":1,"cache_hits":0,"total_calls":182,"tokens":1288108},{"day":"2026-09-04","slug":"20260904","script":"agent-traces-20260904.js","mode":"full","groups":9,"moved":0,"cache_hits":0,"total_calls":43,"tokens":270871},{"day":"2026-09-03","slug":"20260903","script":"agent-traces-20260903.js","mode":"full","groups":10,"moved":1,"cache_hits":0,"total_calls":56,"tokens":375737},{"day":"2026-09-02","slug":"20260902","script":"agent-traces-20260902.js","mode":"full","groups":15,"moved":2,"cache_hits":0,"total_calls":70,"tokens":444569},{"day":"2026-09-01","slug":"20260901","script":"agent-traces-20260901.js","mode":"full","groups":10,"moved":2,"cache_hits":0,"total_calls":37,"tokens":218348},{"day":"2026-08-31","slug":"20260831","script":"agent-traces-20260831.js","mode":"full","groups":31,"moved":2,"cache_hits":0,"total_calls":142,"tokens":976264},{"day":"2026-08-28","slug":"20260828","script":"agent-traces-20260828.js","mode":"full","groups":22,"moved":0,"cache_hits":0,"total_calls":106,"tokens":720668},{"day":"2026-08-27","slug":"20260827","script":"agent-traces-20260827.js","mode":"full","groups":26,"moved":1,"cache_hits":0,"total_calls":120,"tokens":860348},{"day":"2026-08-26","slug":"20260826","script":"agent-traces-20260826.js","mode":"full","groups":20,"moved":0,"cache_hits":0,"total_calls":74,"tokens":511066},{"day":"2026-08-25","slug":"20260825","script":"agent-traces-20260825.js","mode":"full","groups":15,"moved":1,"cache_hits":0,"total_calls":67,"tokens":508971},{"day":"2026-08-24","slug":"20260824","script":"agent-traces-20260824.js","mode":"full","groups":11,"moved":0,"cache_hits":0,"total_calls":51,"tokens":370093},{"day":"2026-08-21","slug":"20260821","script":"agent-traces-20260821.js","mode":"full","groups":25,"moved":2,"cache_hits":0,"total_calls":112,"tokens":696103},{"day":"2026-08-20","slug":"20260820","script":"agent-traces-20260820.js","mode":"full","groups":13,"moved":2,"cache_hits":0,"total_calls":62,"tokens":410816},{"day":"2026-08-19","slug":"20260819","script":"agent-traces-20260819.js","mode":"full","groups":15,"moved":0,"cache_hits":0,"total_calls":59,"tokens":388293},{"day":"2026-08-18","slug":"20260818","script":"agent-traces-20260818.js","mode":"full","groups":16,"moved":0,"cache_hits":0,"total_calls":69,"tokens":465464},{"day":"2026-08-17","slug":"20260817","script":"agent-traces-20260817.js","mode":"full","groups":33,"moved":1,"cache_hits":0,"total_calls":165,"tokens":1136161},{"day":"2026-08-14","slug":"20260814","script":"agent-traces-20260814.js","mode":"full","groups":14,"moved":2,"cache_hits":0,"total_calls":64,"tokens":462022},{"day":"2026-08-13","slug":"20260813","script":"agent-traces-20260813.js","mode":"full","groups":14,"moved":1,"cache_hits":0,"total_calls":67,"tokens":481326},{"day":"2026-08-12","slug":"20260812","script":"agent-traces-20260812.js","mode":"full","groups":17,"moved":1,"cache_hits":0,"total_calls":84,"tokens":573449},{"day":"2026-08-11","slug":"20260811","script":"agent-traces-20260811.js","mode":"full","groups":9,"moved":1,"cache_hits":0,"total_calls":40,"tokens":302608},{"day":"2026-08-10","slug":"20260810","script":"agent-traces-20260810.js","mode":"full","groups":28,"moved":2,"cache_hits":0,"total_calls":128,"tokens":849871},{"day":"2026-08-07","slug":"20260807","script":"agent-traces-20260807.js","mode":"full","groups":19,"moved":2,"cache_hits":0,"total_calls":87,"tokens":574231},{"day":"2026-08-06","slug":"20260806","script":"agent-traces-20260806.js","mode":"full","groups":17,"moved":0,"cache_hits":0,"total_calls":82,"tokens":560080},{"day":"2026-08-05","slug":"20260805","script":"agent-traces-20260805.js","mode":"full","groups":26,"moved":1,"cache_hits":0,"total_calls":117,"tokens":824664},{"day":"2026-08-04","slug":"20260804","script":"agent-traces-20260804.js","mode":"full","groups":40,"moved":3,"cache_hits":0,"total_calls":185,"tokens":1290013},{"day":"2026-08-03","slug":"20260803","script":"agent-traces-20260803.js","mode":"full","groups":23,"moved":1,"cache_hits":0,"total_calls":94,"tokens":575505}];window.__LAB_DEFAULT_DAY__="2026-11-25";window.__LAB_TOOLS__=[{"name":"search","label":"关键词时点检索","params":"terms: str[], mode: any|all, since?: str, until?: str, layers?: str[], order: asc|desc, title_only?: bool","desc":"在滚动材料库 (research / feed / announcement / push) 中检索 created_at <= cut 的标题与正文（title_only=true 仅搜标题），去重后最多返回 20 条（附字数标签 已全/正文N字），截断时附按日/半月命中分布；重复研报自动 ↳ 附带追溯原帖并记入 seen。"},{"name":"read","label":"读取全文（支持批量）","params":"refs: str[] (至多 5 条，或 ref: str)","desc":"校验 ref 对应材料 created_at <= cut 后读取完整正文（单条至多 2500 字，批量按条均衡分配），用于确认非「已全」条目的核心事实。"},{"name":"announcements","label":"补充个股公告检索","params":"code: str (6位代码), since?: str","desc":"查询截止时间之前该上市公司的正式公告（Turn 0 已预查近 30 天公告，仅当需查更早公告时调用）。"},{"name":"calendar","label":"补充投资日历排查","params":"terms?: str[], code?: str","desc":"查询截止时间前已录入系统 (created_at <= cut) 的展会/发布会/会议等事先日程（k 开头；Turn 0 已用建议词预查，仅换词补查时调用）。"},{"name":"finish","label":"结束并提交时间线","params":"timeline: Event[], first_item: ref|null, first_official: ref|null, origin, why, summary","desc":"达到早停条件或步数上限时终止 ReAct 循环并输出时间线与最早出处；所有 cited ref 必须经过 _result() 的 tools.seen 白名单核验，重复研报自动追根兜底。"}];window.__LAB_SNIPPETS__={"init":{"file":"market_cognition/timeline.py","lines":"L280-345","code":"with Tools(day, cut, members, store=store, use_db=use_db) as tools:\n    tools.anchors += [k for k in group.get(\"keywords\", []) if isinstance(k, str)]\n    user, _ = build_initial_user(group, day, cut, members, causes, tools, search_from=search_from, preload=True)\n    # 含关键词初筛 Seed + 近30天成员公告预加载 + 投资日历预查（均严格 <= cut）\n    messages = [{\"role\": \"system\", \"content\": SYSTEM}, {\"role\": \"user\", \"content\": user}]"},"llm_call":{"file":"market_cognition/timeline.py","lines":"L350-370","code":"for turn in range(MAX_TURNS):\n    if turn == MAX_TURNS - 1:\n        messages.append({\"role\": \"user\", \"content\": \"这是最后一步，请直接输出 finish。\"})\n    txt, u = client.complete(messages)\n    act = _json_obj(txt)\n    steps.append({k: v for k, v in act.items() if k != \"timeline\"} if name != \"finish\" else {\"action\": \"finish\"})"},"tool_exec":{"file":"market_cognition/timeline.py","lines":"L318-329, L371-383","code":"obs = fn(**{k: v for k, v in act.items() if k != \"action\"}) if fn else f\"未知动作 {name}\"\nmessages += [{\"role\": \"assistant\", \"content\": ...}, {\"role\": \"user\", \"content\": obs}]\nobservations.append(len(messages) - 1)\nfor i in observations[:-KEEP_FULL]:          # fold older observations (KEEP_FULL = 2)\n    if i not in folded:\n        messages[i] = {\"role\": \"user\", \"content\": _fold(messages[i][\"content\"])}\n        folded.add(i)"},"post_result":{"file":"market_cognition/timeline.py","lines":"L386-435","code":"ref = ev.get(\"ref\") if ev.get(\"ref\") in tools.seen else None\nfirst, official = item(final.get(\"first_item\")), item(final.get(\"first_official\"))\n# 若 first 指向系统判重研究件，自动沿 dup_of 追根升级为原帖\nif first_ref and not first:\n    out[\"dropped_ref\"] = first_ref   # cited something no tool returned"},"post_verify":{"file":"market_cognition/timeline.py","lines":"L420-483","code":"cands = ([(pick[\"t\"][:16], pref)] if pref else []) + later\nfor _t, ref in cands[:VERIFY_MAX]:\n    d = j.get(\"direct\") is True\n    if d:\n        chosen = (row, full, str(j.get(\"quote\") or \"\"), j)\n        break\nmoved = _ref(out[\"item\"]) != pref"},"post_row":{"file":"market_cognition/review.py","lines":"L538-561, L662-678","code":"verdict, lead_sess, lead_min = verdict(it[\"t\"], gs[0], cal, start_hm)\n# verdict: lead (消息领先) | pre (盘前) | intra (盘中) | lag (价格领先)\n# 若为价格领先 (lag)，timeline.run_cause() 补查起涨日前后的公告与提及"}};</script>
+<script src="agent-traces-20261125.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="brand-mark">mc.</span>
+      <span>复盘 Agent 解剖室 <span class="muted" style="font-weight:400">/ 对话与时点检索现场</span></span>
+    </div>
+    <div class="selectors">
+      <div class="sel-box"><label for="sel-day">交易日</label><select id="sel-day"></select></div>
+      <div class="sel-box"><label for="sel-group">事件组</label><select id="sel-group"></select></div>
+    </div>
+    <nav class="nav-links">
+      <a class="pill-link" id="link-back-day" href="index.html">← 返回复盘页</a>
+      <a class="pill-link" href="index.html">全部交易日</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <section class="hero">
+    <div>
+      <div class="micro">INTERACTIVE FIELD NOTES · MARKET_COGNITION / TIMELINE REACT AGENT</div>
+      <h1>打开复盘 Agent 的工作现场。</h1>
+      <p>
+        每个交易日收盘后，<code>timeline.py</code> 的事件复盘 Agent 会围绕「何时最早出现触发事件」启动最多 8 轮 ReAct 循环：
+        携带严格截断线 <code>cut=15:00</code>、关键词初筛 Seed 与预查公告/日历出发，自主调用检索与批量读全文等时点工具（重复研报自动沿去重链追溯原帖），
+        用 <code>KEEP_FULL=2</code> 自动折叠历史观察，并在终点穿过 <code>_result()</code> 防编造白名单、<code>verify()</code> 前向出处核验与 <code>run_cause()</code> 起涨催化判定。
+      </p>
+      <div class="hero-meta">
+        <span class="tag brand">时点隔离 created_at ≤ cut</span>
+        <span class="tag fold">KEEP_FULL = 2 滑动折叠</span>
+        <span class="tag">seen 白名单防幻觉</span>
+        <span class="tag asst">verify() 前向改判</span>
+      </div>
+    </div>
+    <svg class="ring-badge" viewBox="0 0 116 116" aria-hidden="true">
+      <circle cx="58" cy="58" r="46" fill="none" stroke="#dcdcd0" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <g class="ring-spin">
+        <circle cx="58" cy="12" r="4.5" fill="#2e5c46"/>
+        <circle cx="104" cy="58" r="4.5" fill="#c2542d"/>
+        <circle cx="58" cy="104" r="4.5" fill="#9a6700"/>
+        <circle cx="12" cy="58" r="4.5" fill="#1d4ed8"/>
+      </g>
+      <text x="58" y="54" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#2e5c46">REACT</text>
+      <text x="58" y="69" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9.5" fill="#757e87">× VERIFY</text>
+    </svg>
+  </section>
+
+  <section class="group-pills" id="group-pills" aria-label="当天全部具体事件组"></section>
+  <section class="case-strip" id="case-strip"></section>
+
+  <section class="player" id="player-shell" aria-label="复盘 Agent 交互播放器">
+    <div class="player-bar">
+      <div class="status-left">
+        <span class="pulse-dot"></span>
+        <span class="mono" id="status-text" style="font-size:12.5px;font-weight:700">REACT RUNTIME</span>
+      </div>
+      <div class="view-tabs" role="tablist">
+        <button type="button" class="vtab active" id="tab-runtime" role="tab">运行与消息现场</button>
+        <button type="button" class="vtab" id="tab-arch" role="tab">架构拓扑总览</button>
+      </div>
+      <button type="button" class="btn" id="btn-full">全屏演示 ↗</button>
+    </div>
+
+    <div id="view-runtime" class="stage-grid">
+      <div class="col">
+        <div class="col-head"><span class="micro">AGENT RUNTIME · 运行控制</span></div>
+        <div class="col-body" id="col-left"></div>
+      </div>
+      <div class="col">
+        <div class="col-head"><span class="micro">MESSAGE HISTORY · 消息历史与折叠</span><span class="mono" id="msg-stats" style="font-size:11.5px;color:var(--ink-2)"></span></div>
+        <div class="col-body" id="col-mid"></div>
+      </div>
+      <div class="col">
+        <div class="col-head"><span class="micro">LIVE ASSEMBLY &amp; VERIFY · 现场检视</span></div>
+        <div class="col-body" id="col-right"></div>
+      </div>
+    </div>
+
+    <div id="view-arch" class="arch-wrap hidden"></div>
+
+    <div class="controls">
+      <div class="ctrl-btns">
+        <button type="button" class="btn" id="btn-reset" title="回到第 1 步">↺ 重置</button>
+        <button type="button" class="btn" id="btn-prev" title="上一步 (←)">← 上一步</button>
+        <button type="button" class="btn primary" id="btn-play" title="自动播放 (空格)">▶ 自动演示</button>
+        <button type="button" class="btn" id="btn-next" title="下一步 (→)">下一步 →</button>
+      </div>
+      <div class="scrubber">
+        <input type="range" id="step-range" min="0" max="0" value="0" aria-label="步骤进度条">
+        <span class="mono" id="step-readout" style="font-size:12.5px;min-width:60px;text-align:right">01 / 01</span>
+      </div>
+      <div class="ctrl-btns">
+        <label class="micro" for="sel-speed">倍速</label>
+        <select id="sel-speed" style="border:1px solid var(--rule);border-radius:7px;padding:3px 7px;background:var(--panel)">
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+        <span class="muted" style="font-size:11.5px">键盘 ← → · 空格播放 · F 全屏</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="step-strip" id="step-strip" aria-label="步骤胶囊条"></section>
+
+  <section class="bottom-grid">
+    <article class="panel" id="explain-card"></article>
+    <aside class="panel">
+      <div class="tabbar" role="tablist">
+        <button type="button" class="tbtn active" data-tab="messages">消息历史 JSON</button>
+        <button type="button" class="tbtn" data-tab="payload">请求 / 工具载荷</button>
+        <button type="button" class="tbtn" data-tab="seen">Seen 材料账本</button>
+        <button type="button" class="tbtn" data-tab="timeline">最终时间线结论</button>
+      </div>
+      <div id="tab-content"></div>
+    </aside>
+  </section>
+
+  <section class="impl-grid" aria-label="源码实现对照">
+    <div class="impl-card"><div class="micro">01 · TIMELINE AGENT</div><h3>market_cognition/timeline.py</h3><p class="muted" style="margin:0;font-size:13px">定义 <code>Tools</code> 6+1 时点动作、<code>_fold()</code> 折叠压缩、<code>run_group()</code> 循环、<code>_result()</code> 引用核验、<code>verify()</code> 前向改判与 <code>run_cause()</code> 起涨催化。</p></div>
+    <div class="impl-card"><div class="micro">02 · DAILY PIPELINE</div><h3>market_cognition/review.py</h3><p class="muted" style="margin:0;font-size:13px">串起 <code>fetch_movers</code>、<code>sync</code> 增量滚动库、<code>step_causes</code>、<code>step_groups</code>、<code>step_rows</code> 5 分钟起爆对齐与 HTML 发布。</p></div>
+    <div class="impl-card"><div class="micro">03 · REPORT UI</div><h3>market_cognition/review_page.py</h3><p class="muted" style="margin:0;font-size:13px">生成每日复盘总览轴、双坐标日线/5分钟泳道图与每组卡片，并直接链接跳转至本解剖室对应组与日期。</p></div>
+    <div class="impl-card"><div class="micro">04 · TRACE VISUALIZER</div><h3>market_cognition/agent_lab.py</h3><p class="muted" style="margin:0;font-size:13px">从本地保存的复盘 JSON 与材料/LLM 缓存库重建完整多轮运行轨迹、Token 与折叠对比，离线导出可交互页面。</p></div>
+  </section>
+</main>
+
+<div class="modal-back hidden" id="modal-root" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <b id="modal-title">详情检视</b>
+      <button type="button" class="btn" id="modal-close">关闭 Esc</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const MANIFEST = window.__LAB_MANIFEST__ || [];
+  const TRACES = window.__AGENT_TRACES__ = window.__AGENT_TRACES__ || {};
+  const TOOLS_SPEC = window.__LAB_TOOLS__ || [];
+  const CODE_SNIPPETS = window.__LAB_SNIPPETS__ || {};
+  let curDay = window.__LAB_DEFAULT_DAY__ || (MANIFEST[0] && MANIFEST[0].day) || "";
+  let curGroupIdx = 0;
+  let curStepIdx = 0;
+  let curView = "runtime"; // runtime | arch
+  let curTab = "messages"; // messages | payload | seen | timeline
+  let playing = false;
+  let timer = null;
+  let speed = 1;
+  let showPreFold = {}; // key: day|group|entryId
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function getDoc(){ return TRACES[curDay] || null; }
+  function getGroup(){
+    const doc = getDoc();
+    if(!doc || !doc.groups || !doc.groups.length) return null;
+    if(curGroupIdx < 0 || curGroupIdx >= doc.groups.length) curGroupIdx = 0;
+    return doc.groups[curGroupIdx];
+  }
+  function getStep(){
+    const g = getGroup();
+    if(!g || !g.steps || !g.steps.length) return null;
+    if(curStepIdx < 0 || curStepIdx >= g.steps.length) curStepIdx = 0;
+    return g.steps[curStepIdx];
+  }
+
+  function loadDayScript(day){
+    return new Promise((resolve, reject) => {
+      if(TRACES[day]){ resolve(TRACES[day]); return; }
+      const entry = MANIFEST.find(m => m.day === day);
+      if(!entry){ reject(new Error("Unknown day: " + day)); return; }
+      const sc = document.createElement("script");
+      sc.src = entry.script;
+      sc.onload = () => TRACES[day] ? resolve(TRACES[day]) : reject(new Error("Missing trace payload"));
+      sc.onerror = () => reject(new Error("Failed to load " + entry.script));
+      document.head.appendChild(sc);
+    });
+  }
+
+  function syncUrl(){
+    const g = getGroup();
+    if(!g) return;
+    const p = new URLSearchParams(location.search);
+    p.set("day", curDay);
+    p.set("group", g.group.name);
+    p.set("step", String(curStepIdx + 1));
+    history.replaceState(null, "", "?" + p.toString());
+  }
+
+  function setPlaying(next){
+    playing = next;
+    if(timer){ clearInterval(timer); timer = null; }
+    const btn = $("btn-play");
+    if(btn) btn.textContent = playing ? "⏸ 暂停" : "▶ 自动演示";
+    if(playing){
+      const ms = Math.max(450, Math.round(1650 / speed));
+      timer = setInterval(() => {
+        const g = getGroup();
+        if(!g) return;
+        if(curStepIdx < g.steps.length - 1){
+          curStepIdx++;
+          renderAll();
+        } else {
+          setPlaying(false);
+        }
+      }, ms);
+    }
+  }
+
+  function renderSelectors(){
+    const ds = $("sel-day");
+    ds.innerHTML = MANIFEST.map(m => {
+      const tag = m.mode === "full" ? " [FULL]" : "";
+      return `<option value="${esc(m.day)}" ${m.day===curDay?"selected":""}>${esc(m.day)} (${m.groups}组${tag})</option>`;
+    }).join("");
+
+    const doc = getDoc();
+    const gs = $("sel-group");
+    const pills = $("group-pills");
+    if(!doc || !doc.groups.length){
+      gs.innerHTML = "";
+      pills.innerHTML = "";
+      return;
+    }
+    gs.innerHTML = doc.groups.map((g, idx) => {
+      const m = g.meta.verify_moved ? " [核验改判]" : (g.meta.has_run_cause ? " [含起涨催化]" : "");
+      return `<option value="${idx}" ${idx===curGroupIdx?"selected":""}>${esc(g.group.name)}${m}</option>`;
+    }).join("");
+
+    pills.innerHTML = doc.groups.map((g, idx) => {
+      const extra = g.meta.verify_moved ? " ✦" : (g.meta.has_run_cause ? " ◆" : "");
+      return `<button type="button" class="gpill ${idx===curGroupIdx?"active":""}" data-gidx="${idx}" title="${esc(g.meta.verdict_label)}"><span class="dot-mini"></span>${esc(g.group.name)}${extra}</button>`;
+    }).join("");
+    pills.querySelectorAll(".gpill").forEach(b => b.addEventListener("click", () => {
+      setPlaying(false);
+      curGroupIdx = Number(b.dataset.gidx);
+      curStepIdx = 0;
+      renderAll();
+    }));
+
+    const backDay = $("link-back-day");
+    const slug = curDay.replace(/-/g, "");
+    backDay.href = `review-${slug}.html`;
+    backDay.textContent = `← 返回 ${curDay} 复盘页`;
+  }
+
+  function renderCaseStrip(){
+    const g = getGroup();
+    if(!g) return;
+    const m = g.meta;
+    const slug = curDay.replace(/-/g, "");
+    const chips = g.group.members.map(x => `<span class="chip">${esc(x.name)} <span class="pct">${(x.pct*100>=0?"+":"") + (x.pct*100).toFixed(1)}%</span></span>`).join("");
+    const vCls = m.verify_moved ? "fold" : (m.verdict === "lag" ? "danger" : "brand");
+    const modeTag = m.mode === "full"
+      ? `<span class="tag brand">FULL TRACE · 缓存命中 ${m.cache_hits}/${m.total_calls}</span>`
+      : `<span class="tag">TIMELINE SUMMARY · ${m.total_calls} 步轨迹</span>`;
+    $("case-strip").innerHTML = `
+      <div class="case-top">
+        <div class="case-title">
+          <h2>${esc(g.group.name)}</h2>
+          <span class="tag ${vCls}">${esc(m.verdict_label)}</span>
+          ${m.verify_moved ? '<span class="tag asst">verify() 前向改判案例</span>' : ''}
+          ${m.has_run_cause ? '<span class="tag fold">含 run_cause() 起涨催化</span>' : ''}
+          ${modeTag}
+        </div>
+        <a class="pill-link" href="review-${slug}.html" target="_blank" rel="noopener">查看当天复盘报告 ↗</a>
+      </div>
+      <div class="case-chips">${chips}<span class="muted" style="font-size:12.5px;margin-left:4px">${esc(g.group.trigger)}</span></div>
+      <div class="case-kpis">
+        <span>截止截断 <b class="mono">${esc(m.cut)}</b></span>
+        <span>材料库起点 <b class="mono">${esc(m.floor || "30d+")}</b></span>
+        <span>累计 Seen <b>${m.n_seen}</b> 条</span>
+        <span>Tokens <b>${(m.tokens||0).toLocaleString()}</b></span>
+        <span>步骤拆解 <b>${g.steps.length}</b> 步</span>
+      </div>`;
+  }
+
+  function renderLoopSvg(rt){
+    const active = rt.active_node || "seed";
+    const edge = rt.active_edge || "";
+    const cls = (node, extra="") => `node-rect ${active===node ? (extra || "active") : ""}`;
+    const eCls = name => `edge-path ${edge===name ? "active" : ""}`;
+    return `<svg viewBox="0 0 280 230" aria-label="ReAct 运行环流">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#757e87"/></marker></defs>
+      <path d="M72,38 L138,38" class="${eCls('seed_to_context')}" marker-end="url(#arr)"/>
+      <path d="M180,60 L180,92" class="${eCls('context_to_model')}" marker-end="url(#arr)"/>
+      <path d="M140,122 L80,152" class="${eCls('tools_to_context')}" marker-end="url(#arr)"/>
+      <path d="M62,150 L62,72 L138,44" class="${eCls('tools_to_context')}" marker-end="url(#arr)"/>
+      <path d="M210,122 L210,152" class="${eCls('model_to_guardrail')}" marker-end="url(#arr)"/>
+      <path d="M210,188 L210,202" class="${eCls('guardrail_to_output')}" marker-end="url(#arr)"/>
+
+      <g><rect x="8" y="16" width="66" height="42" rx="7" class="${cls('seed')}"/><text x="41" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#1b2024">Seed 初筛</text><text x="41" y="49" text-anchor="middle" font-size="9.5" fill="#757e87">candidates</text></g>
+      <g><rect x="140" y="16" width="128" height="42" rx="7" class="${cls('context')}"/><text x="204" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#1b2024">消息上下文装配</text><text x="204" y="49" text-anchor="middle" font-size="9.5" fill="#757e87">KEEP_FULL=2 · _fold</text></g>
+      <g><rect x="132" y="92" width="136" height="36" rx="7" class="${cls('model','active-asst')}"/><text x="200" y="114" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1b2024">LLM 推理决策</text></g>
+      <g><rect x="8" y="152" width="114" height="42" rx="7" class="${cls('tools','active-fold')}"/><text x="65" y="170" text-anchor="middle" font-size="11" font-weight="700" fill="#1b2024">Tools 时点执行</text><text x="65" y="185" text-anchor="middle" font-size="9.5" fill="#757e87">+seen / _fold</text></g>
+      <g><rect x="142" y="152" width="126" height="36" rx="7" class="${cls('guardrail')}"/><text x="205" y="174" text-anchor="middle" font-size="11" font-weight="700" fill="#1b2024">_result &amp; verify</text></g>
+      <g><rect x="142" y="200" width="126" height="26" rx="6" class="${cls('output')}"/><text x="205" y="217" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1b2024">step_rows 裁决</text></g>
+    </svg>`;
+  }
+
+  function renderRefPills(refs, newRefsSet, g){
+    if(!refs || !refs.length) return "";
+    return `<div class="ref-chips">${refs.map(ref => {
+      const meta = (g.refs || {})[ref] || {};
+      const cls = [
+        "ref-btn",
+        meta.is_first ? "is-first" : (meta.used_in_timeline ? "is-tl" : ""),
+        newRefsSet && newRefsSet.has(ref) ? "is-new" : "",
+      ].filter(Boolean).join(" ");
+      const star = meta.is_first ? " ★" : (meta.used_in_timeline ? " ✓" : "");
+      return `<button type="button" class="${cls}" data-ref="${esc(ref)}" title="${esc(meta.layer||"")} · ${esc(meta.t||"")}">${esc(ref)}${star}</button>`;
+    }).join("")}</div>`;
+  }
+
+  function renderRuntimeView(){
+    const g = getGroup(), st = getStep();
+    if(!g || !st) return;
+    const rt = st.runtime;
+
+    // Left Column
+    const leftHtml = `
+      <div class="asm-box">
+        <div class="micro">POINT-IN-TIME BOUNDARY</div>
+        <div style="font-size:12.5px"><b>截止时点</b>：<span class="mono">${esc(g.meta.cut)}</span></div>
+        <div style="font-size:12.5px"><b>触发事件</b>：${esc(g.group.trigger.slice(0,88))}${g.group.trigger.length>88?"…":""}</div>
+      </div>
+      <div class="mount-grid">
+        <button type="button" class="mount-card ${st.kind==='tool_exec'?'lit':''}" id="m-toolkit">
+          <span class="mk">TOOLKIT</span><span class="mv">7 个时点动作</span><span class="ms">点击查看 Schema</span>
+        </button>
+        <button type="button" class="mount-card ${st.phase==='init'?'lit':''}" id="m-system">
+          <span class="mk">SYSTEM</span><span class="mv">研究员指令</span><span class="ms">${g.message_entries[0].raw_chars} 字规则</span>
+        </button>
+        <button type="button" class="mount-card ${rt.folded_obs_count>0?'lit':''}" id="m-memory">
+          <span class="mk">MEMORY</span><span class="mv">KEEP_FULL = 2</span><span class="ms">热 ${rt.full_obs_count} · 折叠 ${rt.folded_obs_count}</span>
+        </button>
+        <button type="button" class="mount-card ${(rt.new_refs&&rt.new_refs.length)?'lit':''}" id="m-seen">
+          <span class="mk">SEEN LEDGER</span><span class="mv">${rt.n_seen} 条已登记</span><span class="ms">${rt.new_refs&&rt.new_refs.length?"本步 +"+rt.new_refs.length:"白名单防编造"}</span>
+        </button>
+      </div>
+      <div class="loop-box">${renderLoopSvg(rt)}</div>
+      <div>
+        <div class="micro" style="margin-bottom:5px">快捷步骤跳转</div>
+        <div class="turn-jumps">${g.steps.map((s, i) => `<button type="button" class="tjump ${i===curStepIdx?'cur':''}" data-sidx="${i}">${esc(s.badge)}</button>`).join("")}</div>
+      </div>`;
+    $("col-left").innerHTML = leftHtml;
+
+    // Middle Column: Message stream
+    const cv = st.context_view || [];
+    const entryMap = Object.fromEntries((g.message_entries || []).map(e => [e.id, e]));
+    const newRefsSet = new Set(rt.new_refs || []);
+    const indicesHtml = cv.map(item => {
+      const ent = entryMap[item.id];
+      if(!ent) return "";
+      const tag = ent.msg_kind === "system" ? "sys" : (ent.msg_kind === "task" ? "task" : (ent.msg_kind === "action" ? `a${ent.turn}` : (ent.msg_kind === "force_finish" ? "warn" : `obs${ent.turn}`)));
+      return `<a href="#msg-card-${ent.id}" class="midx ${item.state==='folded'?'folded':(item.state==='new'?'new':'')}">[${ent.id}] ${tag}${item.state==='folded'?'·折':''}</a>`;
+    }).join("");
+
+    const cardsHtml = cv.map(item => {
+      const ent = entryMap[item.id];
+      if(!ent) return "";
+      const isFolded = item.state === "folded" && ent.content_folded != null;
+      const key = `${curDay}|${curGroupIdx}|${ent.id}`;
+      const showingRaw = isFolded && showPreFold[key];
+      const text = (isFolded && !showingRaw) ? ent.content_folded : ent.content_full;
+      const roleCls = `role-${ent.msg_kind}`;
+      const refs = (ent.parsed_items || []).map(x => x.ref).concat(ent.refs || []);
+      const uniqRefs = [...new Set(refs)].slice(0, 14);
+      const foldCtl = isFolded
+        ? `<button type="button" class="ref-btn" data-toggle-fold="${ent.id}">${showingRaw ? "收起为 _fold 压缩文本" : `展开折叠前原文 (${ent.raw_chars}→${ent.folded_chars}字)`}</button>`
+        : "";
+      return `<div class="msg-card ${roleCls} ${isFolded?'is-folded':''} ${item.state==='new'?'is-new':''}" id="msg-card-${ent.id}">
+        <div class="msg-top">
+          <span class="msg-role">[${ent.id}] ${esc(ent.role)} · ${esc(ent.label)}</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+            ${isFolded ? '<span class="tag fold">已被 _fold() 折叠</span>' : ''}
+            ${item.state==='new' ? '<span class="tag brand">NEW</span>' : ''}
+            <span class="mono" style="font-size:11px;color:var(--ink-3)">${text.length.toLocaleString()} 字</span>
+          </div>
+        </div>
+        ${foldCtl}
+        <pre class="msg-pre">${esc(text)}</pre>
+        ${renderRefPills(uniqRefs, newRefsSet, g)}
+      </div>`;
+    }).join("");
+
+    $("msg-stats").textContent = `messages=${cv.length} · 热观察=${rt.full_obs_count} · 折叠=${rt.folded_obs_count}`;
+    $("col-mid").innerHTML = `<div class="msg-indices">${indicesHtml}</div>${cardsHtml}`;
+
+    // Right Column: Context assembly / LLM / Tool / Post-checks
+    let rightHtml = "";
+    if(st.kind === "init"){
+      const seeds = (st.init_data && st.init_data.seed_items) || [];
+      rightHtml = `
+        <div class="asm-box">
+          <div class="micro">STEP 01 · CONTEXT INITIALIZATION</div>
+          <div><b>初始送入上下文</b>：System Prompt + 任务说明 + ${seeds.length} 条关键词初筛线索。</div>
+          <div style="font-size:12.5px;color:var(--ink-2)">注意：这些线索来自 <code>review.candidates()</code> 与近 30 天公告预加载，帮助 Agent 起步定位，Agent 随后仍可用 <code>search/read/announcements/calendar</code> 自主扩展和修正。</div>
+        </div>
+        ${seeds.length ? seeds.map(s => `<div class="check-card ok"><div class="asm-row"><button type="button" class="ref-btn" data-ref="${esc(s.ref)}">${esc(s.ref)}</button><span class="mono" style="font-size:11.5px">${esc(s.t)} · ${esc(s.layer)}</span></div><div style="font-size:12.5px;color:var(--ink-2)">${esc(s.snippet)}</div></div>`).join("") : '<div class="asm-box">初筛结果未保留条目或当前处于摘要模式。</div>'}`;
+    } else if(st.kind === "llm_call" || st.kind === "llm_finish"){
+      const l = st.llm;
+      const u = l.usage || {};
+      const actJson = JSON.stringify(l.action, null, 2);
+      rightHtml = `
+        <div class="asm-box">
+          <div class="micro">MODEL REQUEST SNAPSHOT · CALL #${l.call_index}</div>
+          <div class="asm-row"><span>发送消息数组</span><b class="mono">${l.msg_count} messages</b></div>
+          <div class="asm-row"><span>模型 / 来源</span><b class="mono">${esc(u.model || "gpt-6.1-sol")} · ${u.cached_in_db ? "真实缓存" : "轨迹还原"}</b></div>
+          ${u.prompt_tokens != null ? `<div class="asm-row"><span>实测 Token / 耗时</span><b class="mono">${u.prompt_tokens.toLocaleString()} in + ${u.completion_tokens} out · ${u.latency_ms ?? "-"} ms</b></div>` : ""}
+        </div>
+        <div>
+          <div class="micro" style="margin-bottom:5px">模型本步返回的 JSON 动作</div>
+          <pre class="code-block">${esc(actJson)}</pre>
+        </div>`;
+    } else if(st.kind === "tool_exec"){
+      const t = st.tool;
+      const fe = t.folded_event;
+      rightHtml = `
+        <div class="asm-box">
+          <div class="micro">TOOL EXECUTION · ${esc(t.action_name.toUpperCase())}</div>
+          <div class="asm-row"><span>调用参数</span><code class="mono" style="font-size:12px">${esc(JSON.stringify(t.args))}</code></div>
+          <div class="asm-row"><span>新增 seen 登记</span><b class="mono">+${t.new_refs.length} 条（总计 ${t.total_seen} 条）</b></div>
+          ${renderRefPills(t.new_refs, new Set(t.new_refs), g)}
+        </div>
+        ${fe ? `<div class="diff-box">
+          <div style="font-weight:700">✦ 本步触发记忆折叠 _fold()：Turn ${fe.folded_turn} 旧观察已压缩</div>
+          <div>字符数从 <b class="mono">${fe.before_chars.toLocaleString()}</b> 字压至 <b class="mono">${fe.after_chars.toLocaleString()}</b> 字（压缩率 ${(100 - fe.after_chars * 100 / Math.max(1,fe.before_chars)).toFixed(0)}%，保留 ref 与 70 字摘要）。</div>
+        </div>` : ""}
+        <div>
+          <div class="micro" style="margin-bottom:5px">工具返回摘要</div>
+          <pre class="code-block" style="background:#f8fafc;color:#1b2024;border:1px solid var(--rule)">${esc(t.obs_raw)}</pre>
+        </div>`;
+    } else if(st.kind === "post_result"){
+      const p = st.post;
+      rightHtml = `
+        <div class="asm-box">
+          <div class="micro">GUARDRAIL · _result() SEEN ALLOWLIST</div>
+          <div class="asm-row"><span>Agent 初选首条</span><button type="button" class="ref-btn is-first" data-ref="${esc(p.agent_first_ref||"")}">${esc(p.agent_first_ref||"none")}</button></div>
+          <div class="asm-row"><span>首次官方确认</span><span>${p.official_ref ? `<button type="button" class="ref-btn" data-ref="${esc(p.official_ref)}">${esc(p.official_ref)}</button>` : "无"}</span></div>
+          <div class="asm-row"><span>时间线合法引用</span><b class="mono">${p.kept_refs.length} 条均在 tools.seen 中</b></div>
+          ${p.dropped_ref ? `<div class="tag danger">拦截编造编号：${esc(p.dropped_ref)}（未出现在任何工具返回中）</div>` : '<div class="tag brand">全部引用通过防编造白名单核验 ✓</div>'}
+        </div>
+        <div class="asm-box">
+          <div class="micro">AGENT SUMMARY</div>
+          <div style="font-size:13px">${esc(p.summary || "")}</div>
+          <div style="font-size:12.5px;color:var(--ink-2)"><b>选因说明</b>：${esc(p.why || "")}</div>
+        </div>`;
+    } else if(st.kind === "post_verify"){
+      const p = st.post;
+      const ai = p.agent_item, fi = p.final_item;
+      rightHtml = `
+        ${p.moved && ai && fi ? `<div class="diff-box">
+          <div style="font-weight:700;color:var(--danger)">✦ verify() 前向改判：Agent 原选属于铺垫，替换为更晚的直接出处</div>
+          <div><b>原初选</b>：<span class="mono">${esc(ai.src[0]+ai.id)}</span>（${esc(ai.t.slice(0,16))} · ${esc(ai.layer)}）— ${esc(p.agent_why || "")}</div>
+          <div><b>终审替换为</b>：<span class="mono">${esc(fi.src[0]+fi.id)}</span>（${esc(fi.t.slice(0,16))} · ${esc(fi.layer)}）— ${esc(p.final_why || "")}</div>
+        </div>` : `<div class="asm-box"><div class="micro">VERIFY() OUTCOME</div><div class="tag brand">核验通过：首条已直接说明触发事件核心事实</div></div>`}
+        ${(p.checks || []).map((c, idx) => `
+          <div class="check-card ${c.direct ? 'ok' : 'bad'}">
+            <div class="asm-row">
+              <span><b>核验 #${idx + 1}</b> · <button type="button" class="ref-btn" data-ref="${esc(c.ref)}">${esc(c.ref)}</button> <span class="mono">${esc(c.t)}</span></span>
+              <span class="tag ${c.direct ? 'brand' : 'danger'}">${c.direct ? 'direct = true' : 'direct = false (铺垫/无关)'}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--ink-2)">${esc(c.why || c.error || "")}</div>
+          </div>`).join("")}`;
+    } else if(st.kind === "post_row"){
+      const p = st.post;
+      const rc = p.run_cause || {};
+      const fi = p.first_item;
+      rightHtml = `
+        <div class="asm-box">
+          <div class="micro">FINAL VERDICT &amp; PRICE ALIGNMENT</div>
+          <div class="asm-row"><span>时序裁决</span><span class="tag brand">${esc(p.verdict_label)}</span></div>
+          ${p.price_start ? `<div class="asm-row"><span>股价启动日</span><b class="mono">${esc(p.price_start)}${p.start_hm ? " "+esc(p.start_hm) : ""} (累计 ${((p.run_gain||0)*100).toFixed(0)}%)</b></div>` : ""}
+          ${fi ? `<div class="asm-row"><span>最早期出处</span><button type="button" class="ref-btn is-first" data-ref="${esc(fi.src[0]+fi.id)}">${esc(fi.src[0]+fi.id)} · ${esc(fi.t.slice(0,16))}</button></div>` : ""}
+        </div>
+        ${rc.cause || rc.note ? `<div class="check-card ${rc.cause?'ok':'bad'}">
+          <div class="micro">RUN_CAUSE() 起涨催化回查</div>
+          <div style="font-size:13px">${esc(rc.cause || rc.note || "")}</div>
+          ${rc.item ? `<div style="font-size:12px;color:var(--ink-2)">依据：<span class="mono">${esc(rc.item.t.slice(0,16))}</span> · ${esc(rc.item.layer)} · ${esc(rc.item.text.slice(0,120))}</div>` : ""}
+        </div>` : ""}
+        <div class="asm-box">
+          <div class="micro">FINAL TIMELINE (${(p.timeline||[]).length} NODES)</div>
+          ${(p.timeline || []).map(x => `<div style="font-size:12.5px;display:flex;gap:6px;align-items:baseline">
+            <span class="mono" style="color:var(--ink-3);flex:none">${esc((x.t||"").slice(5,16))}</span>
+            <span class="tag">${esc(x.kind)}</span>
+            <span>${esc(x.what)} ${x.ref ? `<button type="button" class="ref-btn" data-ref="${esc(x.ref)}">${esc(x.ref)}</button>` : ""}</span>
+          </div>`).join("")}
+        </div>`;
+    }
+    $("col-right").innerHTML = rightHtml;
+
+    // Bind interactive handlers inside runtime columns
+    $("col-left").querySelectorAll(".tjump").forEach(b => b.addEventListener("click", () => {
+      setPlaying(false);
+      curStepIdx = Number(b.dataset.sidx);
+      renderAll();
+    }));
+    $("m-toolkit").onclick = () => openModal("tools");
+    $("m-system").onclick = () => openModal("system");
+    $("m-memory").onclick = () => openModal("memory");
+    $("m-seen").onclick = () => openModal("seen");
+    $("col-mid").querySelectorAll("[data-toggle-fold]").forEach(b => b.addEventListener("click", () => {
+      const key = `${curDay}|${curGroupIdx}|${b.dataset.toggleFold}`;
+      showPreFold[key] = !showPreFold[key];
+      renderRuntimeView();
+    }));
+    document.querySelectorAll("[data-ref]").forEach(b => b.addEventListener("click", () => {
+      if(b.dataset.ref) openModal("ref", b.dataset.ref);
+    }));
+  }
+
+  function renderArchView(){
+    const st = getStep(), g = getGroup();
+    if(!st || !g) return;
+    const active = st.runtime.active_node;
+    const edge = st.runtime.active_edge;
+    const nBox = (id, x, y, w, h, title, sub, fill="#ffffff") => {
+      const act = active === id;
+      return `<g>
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${act ? '#eaf2ed' : fill}" stroke="${act ? '#2e5c46' : '#d2d2c3'}" stroke-width="${act ? 2.8 : 1.5}"/>
+        <text x="${x+w/2}" y="${y+28}" text-anchor="middle" font-size="14" font-weight="700" fill="#1b2024">${esc(title)}</text>
+        <text x="${x+w/2}" y="${y+49}" text-anchor="middle" font-size="11.5" fill="#5b646e">${esc(sub)}</text>
+      </g>`;
+    };
+    const eLine = (name, d, lx, ly, label) => {
+      const act = edge === name;
+      return `<g>
+        <path d="${d}" fill="none" stroke="${act ? '#2e5c46' : '#c8c8b8'}" stroke-width="${act ? 3 : 1.8}" ${act ? 'stroke-dasharray="7 5"' : ''} marker-end="url(#archArr)"/>
+        ${act ? `<rect x="${lx-58}" y="${ly-11}" width="116" height="20" rx="10" fill="#2e5c46"/><text x="${lx}" y="${ly+3}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${esc(label)}</text>`
+              : `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="11" fill="#757e87">${esc(label)}</text>`}
+      </g>`;
+    };
+    $("view-arch").innerHTML = `
+      <div class="arch-svg-box">
+        <svg viewBox="0 0 880 310" aria-label="复盘 Agent 架构拓扑">
+          <defs><marker id="archArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#4c555e"/></marker></defs>
+          ${eLine("seed_to_context", "M 190 120 L 290 120", 240, 108, "Seed + Task")}
+          ${eLine("context_to_model", "M 510 110 L 620 82", 568, 82, "messages[]")}
+          ${eLine("tools_to_context", "M 410 218 L 410 165", 475, 195, "obs + _fold")}
+          ${eLine("tools_to_context", "M 620 96 L 510 232", 585, 175, "JSON Action")}
+          ${eLine("model_to_guardrail", "M 735 122 L 735 170", 785, 148, "finish")}
+          ${eLine("guardrail_to_output", "M 735 244 L 735 266", 785, 258, "verdict")}
+
+          ${nBox("seed", 20, 84, 170, 72, "归因与 Seed 初筛", "movers / causes / candidates")}
+          ${nBox("context", 290, 84, 220, 72, "Timeline Agent 上下文", "KEEP_FULL=2 · _fold · max 8步")}
+          ${nBox("model", 620, 44, 230, 72, "LLM Client & Cache", "ChatClient + ResponseCache")}
+          ${nBox("tools", 290, 218, 220, 72, "时点 Tools & 材料库", "184万条库 · dup_of · 日历 · seen")}
+          ${nBox("guardrail", 620, 170, 230, 72, "后验门禁 & Verify", "_result seen校验 · 前向核验")}
+          ${nBox("output", 620, 266, 230, 38, "step_rows & 复盘卡", "lead / pre / intra / lag")}
+        </svg>
+      </div>
+      <div class="arch-caption">
+        <div>
+          <div class="micro">ACTIVE ARCHITECTURE EVENT · STEP ${String(st.step_no).padStart(2,"0")}</div>
+          <div style="font-weight:700;font-size:15px">${esc(st.title)}</div>
+          <div style="font-size:13px;color:var(--ink-2)">${esc(st.explain.body)}</div>
+        </div>
+        <div class="mono" style="font-size:12.5px">seen=${st.runtime.n_seen} · 热观察=${st.runtime.full_obs_count} · 折叠=${st.runtime.folded_obs_count}</div>
+      </div>`;
+  }
+
+  function renderExplainerAndTabs(){
+    const g = getGroup(), st = getStep();
+    if(!g || !st) return;
+
+    $("step-strip").innerHTML = g.steps.map((s, idx) => `
+      <button type="button" class="sp ${idx===curStepIdx?'active':''}" data-sidx="${idx}">
+        <span class="sno">STEP ${String(s.step_no).padStart(2,"0")}</span>
+        <span class="slb">${esc(s.badge)}</span>
+      </button>`).join("");
+    $("step-strip").querySelectorAll(".sp").forEach(b => b.addEventListener("click", () => {
+      setPlaying(false);
+      curStepIdx = Number(b.dataset.sidx);
+      renderAll();
+    }));
+
+    const ex = st.explain;
+    $("explain-card").innerHTML = `
+      <div class="micro">STEP ${String(st.step_no).padStart(2,"0")} / ${String(g.steps.length).padStart(2,"0")} · ${esc(st.phase.toUpperCase())}</div>
+      <h3 style="margin:0;font-size:18px">${esc(ex.heading)}</h3>
+      <p style="margin:0;color:var(--ink-2)">${esc(ex.body)}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="micro">SOURCE IMPLEMENTATION · ${esc(ex.file)} (${esc(ex.lines)})</span>
+      </div>
+      <pre class="code-block">${esc(ex.code)}</pre>`;
+
+    const tabBox = $("tab-content");
+    const cv = st.context_view || [];
+    const entryMap = Object.fromEntries((g.message_entries || []).map(e => [e.id, e]));
+    if(curTab === "messages"){
+      const arr = cv.map(it => {
+        const e = entryMap[it.id];
+        return {role: e.role, folded: it.state === "folded", chars: (it.state==="folded"&&e.content_folded ? e.content_folded : e.content_full).length, content: (it.state==="folded"&&e.content_folded ? e.content_folded : e.content_full)};
+      });
+      tabBox.innerHTML = `<pre class="code-block" style="max-height:360px">${esc(JSON.stringify(arr, null, 2))}</pre>`;
+    } else if(curTab === "payload"){
+      const payload = st.llm
+        ? {model: (st.llm.usage && st.llm.usage.model) || "gpt-6.1-sol", temperature: 0, response_format: {type: "json_object"}, msg_count: st.llm.msg_count, response_json: st.llm.action, usage: st.llm.usage}
+        : (st.tool ? {tool_call: st.tool.action_name, args: st.tool.args, new_seen_refs: st.tool.new_refs, folded_event: st.tool.folded_event} : (st.post || st.init_data || {}));
+      tabBox.innerHTML = `<pre class="code-block" style="max-height:360px">${esc(JSON.stringify(payload, null, 2))}</pre>`;
+    } else if(curTab === "seen"){
+      const rows = Object.values(g.refs || {}).sort((a,b) => (a.t||"").localeCompare(b.t||""));
+      tabBox.innerHTML = `<div style="max-height:360px;overflow:auto"><table class="tbl"><thead><tr><th>编号</th><th>时间</th><th>圈层 / 渠道</th><th>状态</th><th>摘要</th></tr></thead><tbody>
+        ${rows.map(r => `<tr>
+          <td><button type="button" class="ref-btn ${r.is_first?'is-first':(r.used_in_timeline?'is-tl':'')}" data-ref="${esc(r.ref)}">${esc(r.ref)}</button></td>
+          <td class="mono">${esc((r.t||"").slice(5,16))}</td>
+          <td>${esc(r.layer)} · ${esc((r.channel||"").slice(0,12))}</td>
+          <td>${r.is_first ? '<span class="tag fold">最早出处</span>' : (r.used_in_timeline ? '<span class="tag brand">进时间线</span>' : '<span class="tag">seen备选</span>')}${r.hidden ? ` <span class="tag danger">${esc(r.hidden)}</span>` : ""}</td>
+          <td>${esc((r.snippet||"").slice(0,80))}</td>
+        </tr>`).join("")}
+      </tbody></table></div>`;
+      tabBox.querySelectorAll("[data-ref]").forEach(b => b.addEventListener("click", () => openModal("ref", b.dataset.ref)));
+    } else if(curTab === "timeline"){
+      const o = g.outcome;
+      tabBox.innerHTML = `<div style="display:grid;gap:10px;max-height:360px;overflow:auto">
+        <div class="asm-box"><div class="micro">总结与归因依据</div><div>${esc(o.summary || "")}</div><div style="font-size:12.5px;color:var(--ink-2)"><b>Why</b>：${esc(o.why || "")}</div></div>
+        <table class="tbl"><thead><tr><th>时间</th><th>类型</th><th>编号</th><th>节点概括</th><th>来源链</th></tr></thead><tbody>
+          ${(o.timeline||[]).map(x => `<tr>
+            <td class="mono">${esc((x.t||"").slice(5,16))}</td>
+            <td><span class="tag">${esc(x.kind)}</span></td>
+            <td>${x.ref ? `<button type="button" class="ref-btn" data-ref="${esc(x.ref)}">${esc(x.ref)}</button>` : "—"}</td>
+            <td>${esc(x.what)}</td>
+            <td class="mono">${x.from ? "← "+esc(x.from) : "—"}</td>
+          </tr>`).join("")}
+        </tbody></table>
+      </div>`;
+      tabBox.querySelectorAll("[data-ref]").forEach(b => b.addEventListener("click", () => openModal("ref", b.dataset.ref)));
+    }
+  }
+
+  function openModal(kind, arg){
+    const g = getGroup();
+    if(!g) return;
+    const m = $("modal-root"), title = $("modal-title"), body = $("modal-body");
+    if(kind === "tools"){
+      title.textContent = `TOOLKIT · 复盘研究员可用动作（共 ${TOOLS_SPEC.length} 个）`;
+      body.innerHTML = TOOLS_SPEC.map(t => `<div class="asm-box"><div class="asm-row"><b>${esc(t.name)} · ${esc(t.label)}</b><code class="mono" style="font-size:11.5px">${esc(t.params)}</code></div><div style="font-size:13px;color:var(--ink-2)">${esc(t.desc)}</div></div>`).join("");
+    } else if(kind === "system"){
+      title.textContent = "SYSTEM PROMPT · 完整系统提示词";
+      body.innerHTML = `<pre class="code-block" style="max-height:none">${esc(g.message_entries[0].content_full)}</pre>`;
+    } else if(kind === "memory"){
+      title.textContent = "MEMORY & _FOLD() · 上下文滑动窗口压缩机制";
+      body.innerHTML = `<div class="asm-box"><p style="margin:0">Timeline Agent 最多执行 <b>MAX_TURNS = 8</b> 步，每次查询可能返回上千字摘要。为了防止上下文膨胀并保留近期判断细节，<code>timeline.py</code> 规定 <b>KEEP_FULL = 2</b>：只保留最近 2 次工具观察原文，超出窗口的早期观察立刻经过 <code>_fold(obs)</code> 压成每条最多 70 字的一行索引。</p></div>
+        <pre class="code-block">${esc((CODE_SNIPPETS.tool_exec && CODE_SNIPPETS.tool_exec.code) || "")}</pre>`;
+    } else if(kind === "seen"){
+      const list = Object.values(g.refs || {}).sort((a,b) => (a.t||"").localeCompare(b.t||""));
+      title.textContent = `SEEN LEDGER · 本组已登记材料编号 (${list.length} 条)`;
+      body.innerHTML = `<table class="tbl"><thead><tr><th>编号</th><th>时间</th><th>圈层</th><th>渠道</th><th>隐藏状态</th></tr></thead><tbody>
+        ${list.map(r => `<tr><td class="mono">${esc(r.ref)}</td><td class="mono">${esc(r.t)}</td><td>${esc(r.layer)}</td><td>${esc(r.channel)}</td><td>${esc(r.hidden || "正常展示")}</td></tr>`).join("")}
+      </tbody></table>`;
+    } else if(kind === "ref"){
+      const r = (g.refs || {})[arg];
+      title.textContent = `材料详情 · ${arg}`;
+      body.innerHTML = r
+        ? `<div class="asm-box"><div class="asm-row"><b>${esc(r.t)} · ${esc(r.layer)} · ${esc(r.channel)}</b>${r.hidden ? `<span class="tag danger">系统${esc(r.hidden)}</span>` : '<span class="tag brand">前台展示</span>'}</div></div><pre class="code-block" style="background:#f8fafc;color:#1b2024;border:1px solid var(--rule);max-height:none">${esc(r.snippet)}</pre>`
+        : `<div class="asm-box">该编号 ${esc(arg)} 在当前追踪账本中未找到详细正文（可能来自离线未直连的外部表或已被拒绝）。</div>`;
+    }
+    m.classList.remove("hidden");
+  }
+
+  function renderAll(){
+    const g = getGroup(), st = getStep();
+    renderSelectors();
+    renderCaseStrip();
+    if(!g || !st) return;
+
+    $("status-text").textContent = `REACT RUNTIME · STEP ${String(st.step_no).padStart(2,"0")}/${String(g.steps.length).padStart(2,"0")} · ${st.badge} · ${st.title}`;
+    const scrub = $("step-range");
+    scrub.max = String(g.steps.length - 1);
+    scrub.value = String(curStepIdx);
+    $("step-readout").textContent = `${String(curStepIdx + 1).padStart(2,"0")} / ${String(g.steps.length).padStart(2,"0")}`;
+    $("btn-prev").disabled = curStepIdx <= 0;
+    $("btn-next").disabled = curStepIdx >= g.steps.length - 1;
+
+    $("view-runtime").classList.toggle("hidden", curView !== "runtime");
+    $("view-arch").classList.toggle("hidden", curView !== "arch");
+    $("tab-runtime").classList.toggle("active", curView === "runtime");
+    $("tab-arch").classList.toggle("active", curView === "arch");
+
+    if(curView === "runtime") renderRuntimeView();
+    else renderArchView();
+    renderExplainerAndTabs();
+    syncUrl();
+  }
+
+  // Controls binding
+  $("sel-day").addEventListener("change", async ev => {
+    setPlaying(false);
+    curDay = ev.target.value;
+    curGroupIdx = 0;
+    curStepIdx = 0;
+    await loadDayScript(curDay);
+    renderAll();
+  });
+  $("sel-group").addEventListener("change", ev => {
+    setPlaying(false);
+    curGroupIdx = Number(ev.target.value);
+    curStepIdx = 0;
+    renderAll();
+  });
+  $("tab-runtime").onclick = () => { curView = "runtime"; renderAll(); };
+  $("tab-arch").onclick = () => { curView = "arch"; renderAll(); };
+  $("btn-reset").onclick = () => { setPlaying(false); curStepIdx = 0; renderAll(); };
+  $("btn-prev").onclick = () => { setPlaying(false); if(curStepIdx > 0){ curStepIdx--; renderAll(); } };
+  $("btn-next").onclick = () => { setPlaying(false); const g=getGroup(); if(g && curStepIdx < g.steps.length - 1){ curStepIdx++; renderAll(); } };
+  $("btn-play").onclick = () => setPlaying(!playing);
+  $("step-range").addEventListener("input", ev => { setPlaying(false); curStepIdx = Number(ev.target.value); renderAll(); });
+  $("sel-speed").addEventListener("change", ev => { speed = Number(ev.target.value) || 1; if(playing) setPlaying(true); });
+  $("btn-full").onclick = () => {
+    const sh = $("player-shell");
+    const fs = sh.classList.toggle("fullscreen");
+    $("btn-full").textContent = fs ? "退出全屏 ↙" : "全屏演示 ↗";
+  };
+  document.querySelectorAll(".tbtn").forEach(b => b.addEventListener("click", () => {
+    curTab = b.dataset.tab;
+    document.querySelectorAll(".tbtn").forEach(x => x.classList.toggle("active", x===b));
+    renderExplainerAndTabs();
+  }));
+  $("modal-close").onclick = () => $("modal-root").classList.add("hidden");
+  $("modal-root").addEventListener("click", ev => { if(ev.target === $("modal-root")) $("modal-root").classList.add("hidden"); });
+
+  document.addEventListener("keydown", ev => {
+    if(ev.target && ["INPUT","SELECT","TEXTAREA"].includes(ev.target.tagName)) return;
+    if(ev.key === "ArrowLeft"){ ev.preventDefault(); $("btn-prev").click(); }
+    else if(ev.key === "ArrowRight"){ ev.preventDefault(); $("btn-next").click(); }
+    else if(ev.key === " "){ ev.preventDefault(); $("btn-play").click(); }
+    else if(ev.key === "f" || ev.key === "F"){ $("btn-full").click(); }
+    else if(ev.key === "Escape"){
+      $("modal-root").classList.add("hidden");
+      if($("player-shell").classList.contains("fullscreen")) $("btn-full").click();
+    }
+  });
+  document.addEventListener("visibilitychange", () => { if(document.hidden && playing) setPlaying(false); });
+
+  async function boot(){
+    const q = new URLSearchParams(location.search);
+    const reqDay = q.get("day");
+    if(reqDay && MANIFEST.some(m => m.day === reqDay)) curDay = reqDay;
+    await loadDayScript(curDay);
+    const doc = getDoc();
+    const reqGroup = q.get("group");
+    if(doc && reqGroup){
+      const idx = doc.groups.findIndex(g => g.group.name === reqGroup);
+      if(idx >= 0) curGroupIdx = idx;
+    } else if(doc){
+      // Pick the richest illustrative group by default (e.g. verify moved or multi-step cached)
+      const best = doc.groups.findIndex(g => g.meta.verify_moved)
+      const cached = doc.groups.findIndex(g => g.meta.cache_hits >= 5);
+      if(cached >= 0) curGroupIdx = cached;
+      else if(best >= 0) curGroupIdx = best;
+    }
+    const reqStep = Number(q.get("step"));
+    const g = getGroup();
+    if(g && reqStep >= 1 && reqStep <= g.steps.length) curStepIdx = reqStep - 1;
+    renderAll();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
